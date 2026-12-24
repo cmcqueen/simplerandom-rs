@@ -7,7 +7,7 @@ type BitColumnMatrix32 = BitColumnMatrix<u32, 32>;
 #[test]
 fn test_zero() {
     let zero = BitColumnMatrix32::zero();
-    let mut x = 0x8000000_u32;
+    let mut x = 0x80000000_u32;
     while x != 0 {
         let mul_result = zero.dot_vec(x);
         assert_eq!(mul_result, 0);
@@ -18,7 +18,7 @@ fn test_zero() {
 #[test]
 fn test_one() {
     let one = BitColumnMatrix32::one();
-    let mut x = 0x8000000_u32;
+    let mut x = 0x80000000_u32;
     while x != 0 {
         let mul_result = one.dot_vec(x);
         assert_eq!(mul_result, x);
@@ -72,9 +72,9 @@ fn test_shr() {
 fn test_shift() {
     let mask = simplerandom::maths::bit_width_mask::<u32>(32);
     assert_eq!(mask, 0xFFFFFFFF);
-    for shift_by in -31..31 {
+    for shift_by in -31..=31 {
         let shift = BitColumnMatrix32::shift(shift_by);
-        let mut x = 0x8000000_u32;
+        let mut x = 0x80000000_u32;
         while x != 0 {
             let mul_result = shift.dot_vec(x);
             if shift_by >= 0 {
@@ -96,7 +96,7 @@ fn test_bitand() {
     let mul_result = mask_matrix.dot_vec(0xFFFFFFFF_u32);
     assert_eq!(mul_result, mask);
 
-    let mut x = 0x8000000_u32;
+    let mut x = 0x80000000_u32;
     while x != 0 {
         let mul_result = mask_matrix.dot_vec(x);
         assert_eq!(mul_result, x & mask);
