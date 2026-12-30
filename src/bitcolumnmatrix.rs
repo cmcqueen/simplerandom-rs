@@ -4,12 +4,12 @@
 //! of a bit width that is suitable for the desired matrix dimensions.
 //! Eg for a 32×32 matrix, an array of u32 of length 32 is used.
 
+use core::ops::{BitAnd, Shl, Shr};
 use num_traits::{ConstOne, ConstZero, One, Pow, PrimInt, Unsigned, Zero};
-use std::ops::{BitAnd, Shl, Shr};
 
 /// Shorthand for traits needed in `BitColumnMatrix`.
-pub trait BitColumnMatrixInt: PrimInt + Unsigned + ConstOne + ConstZero + std::ops::BitXorAssign {}
-impl<T: PrimInt + Unsigned + ConstOne + ConstZero + std::ops::BitXorAssign> BitColumnMatrixInt for T {}
+pub trait BitColumnMatrixInt: PrimInt + Unsigned + ConstOne + ConstZero + core::ops::BitXorAssign {}
+impl<T: PrimInt + Unsigned + ConstOne + ConstZero + core::ops::BitXorAssign> BitColumnMatrixInt for T {}
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct BitColumnMatrix<T, const WIDTH: usize>

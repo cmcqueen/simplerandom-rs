@@ -73,6 +73,12 @@ The following pseudo-random number generators are provided:
 | `LFSR113`   | Combined LFSR (Tausworthe) random number generator by L'Ecuyer. From [[lecuyer1]](#lecuyer1) [[lecuyer3]](#lecuyer3).
 | `LFSR88`    | Combined LFSR (Tausworthe) random number generator by L'Ecuyer. From [[lecuyer2]](#lecuyer2).
 
+## `no_std`
+
+The library can be used without the Rust standard library. Set
+`default-features = false` for it in `Cargo.toml`. The default feature
+`std` only turns on the `std` feature of `num-traits`.
+
 ## License
 
 The code is released under the MIT license. See LICENSE.txt for details.
