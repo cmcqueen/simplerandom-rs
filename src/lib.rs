@@ -59,6 +59,11 @@
 //! | [`LFSR113`] | Combined LFSR (Tausworthe) random number generator by L'Ecuyer. From [[lecuyer1]](#lecuyer1) [[lecuyer3]](#lecuyer3).
 //! | [`LFSR88`]  | Combined LFSR (Tausworthe) random number generator by L'Ecuyer. From [[lecuyer2]](#lecuyer2).
 //!
+//! ## `no_std`
+//!
+//! The library can be used without the Rust standard library. Set `default-features = false` for it
+//! in `Cargo.toml`. The default feature `std` only turns on the `std` feature of `num-traits`.
+//!
 //! ## License
 //!
 //! The code is released under the MIT license. See LICENSE.txt for details.
@@ -94,9 +99,11 @@
 //! [LFSR113 C double implementation](http://www.iro.umontreal.ca/~simardr/rng/lfsr113.c)  
 //! Pierre L'Ecuyer
 
+#![no_std]
+
 use rand_core::{RngCore, Error, impls};
 use num_traits::{PrimInt, Unsigned, WrappingAdd, WrappingMul, Pow};
-use std::ops::SubAssign;
+use core::ops::SubAssign;
 
 pub mod maths;
 pub mod bitcolumnmatrix;

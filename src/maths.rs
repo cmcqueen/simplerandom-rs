@@ -1,11 +1,11 @@
+use core::ops::{AddAssign, BitAnd, MulAssign};
 use num_traits::{
     ConstOne, ConstZero, NumCast, PrimInt, Signed, Unsigned, WrappingAdd, WrappingMul, WrappingNeg,
     WrappingSub,
 };
-use std::ops::{AddAssign, BitAnd, MulAssign};
 
 pub const fn size_of_bits<T>() -> usize {
-    std::mem::size_of::<T>() * 8
+    core::mem::size_of::<T>() * 8
 }
 
 pub fn bit_width_mask<T>(bit_width: usize) -> T
