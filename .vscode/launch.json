@@ -26,35 +26,16 @@
         {
             "type": "lldb",
             "request": "launch",
-            "name": "Debug executable 'simplerandom'",
+            "name": "Debug example 'demo'",
             "cargo": {
                 "args": [
                     "build",
-                    "--bin=simplerandom",
+                    "--example=demo",
                     "--package=simplerandom"
                 ],
                 "filter": {
-                    "name": "simplerandom",
-                    "kind": "bin"
-                }
-            },
-            "args": [],
-            "cwd": "${workspaceFolder}"
-        },
-        {
-            "type": "lldb",
-            "request": "launch",
-            "name": "Debug unit tests in executable 'simplerandom'",
-            "cargo": {
-                "args": [
-                    "test",
-                    "--no-run",
-                    "--bin=simplerandom",
-                    "--package=simplerandom"
-                ],
-                "filter": {
-                    "name": "simplerandom",
-                    "kind": "bin"
+                    "name": "demo",
+                    "kind": "example"
                 }
             },
             "args": [],
