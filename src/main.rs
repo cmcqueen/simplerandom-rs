@@ -1,6 +1,6 @@
 #![allow(dead_code)]
 
-use rand_core::RngCore;
+use rand_core::Rng;
 use simplerandom::RngJumpAhead;
 //use rand::Rng;
 

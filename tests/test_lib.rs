@@ -1,4 +1,4 @@
-use rand_core::RngCore;
+use rand_core::Rng;
 use simplerandom::RngJumpAhead;
 
 #[test]

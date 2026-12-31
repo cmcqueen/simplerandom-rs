@@ -101,7 +101,7 @@
 
 #![no_std]
 
-use rand_core::{RngCore, Error, impls};
+use rand_core::{Infallible, TryRng, Rng, utils};
 use num_traits::{PrimInt, Unsigned, WrappingAdd, WrappingMul, Pow};
 use core::ops::SubAssign;
 
@@ -130,7 +130,7 @@ type BitColumnMatrix32 = bitcolumnmatrix::BitColumnMatrix::<u32, 32>;
 /// of the most widely used generators of the last 30 years, as it was the system generator for VAX
 /// and was incorporated in several popular software packages, all seemingly without complaint.
 ///
-///     use rand_core::RngCore;
+///     use rand_core::Rng;
 ///     use simplerandom::RngJumpAhead;
 ///     let mut s = simplerandom::Cong::new(1);
 ///     let r = s.next_u32();
@@ -160,19 +160,18 @@ impl Cong {
         }
     }
 }
-impl RngCore for Cong {
-    fn next_u32(&mut self) -> u32 {
+impl TryRng for Cong {
+    type Error = Infallible;
+
+    fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
         self.cong = self.cong.wrapping_mul(Cong::M).wrapping_add(Cong::C);
-        self.cong
+        Ok(self.cong)
     }
-    fn next_u64(&mut self) -> u64 {
-        impls::next_u64_via_u32(self)
+    fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
+        utils::next_u64_via_u32(self)
     }
-    fn fill_bytes(&mut self, dest: &mut [u8]) {
-        impls::fill_bytes_via_next(self, dest)
-    }
-    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Error> {
-        Ok(self.fill_bytes(dest))
+    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Self::Error> {
+        utils::fill_bytes_via_next_word(dest, || self.try_next_u32())
     }
 }
 impl RngJumpAhead for Cong {
@@ -207,7 +206,7 @@ impl RngJumpAhead for Cong {
 /// random 32-bit integers, viewed as binary vectors, will be linearly independent only about 29%
 /// of the time.
 ///
-///     use rand_core::RngCore;
+///     use rand_core::Rng;
 ///     use simplerandom::RngJumpAhead;
 ///     let mut s = simplerandom::SHR3::new(1);
 ///     let r = s.next_u32();
@@ -240,8 +239,10 @@ impl SHR3 {
         }
     }
 }
-impl RngCore for SHR3 {
-    fn next_u32(&mut self) -> u32 {
+impl TryRng for SHR3 {
+    type Error = Infallible;
+
+    fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
         self.sanitise();
         let mut shr3 = self.shr3;
 
@@ -250,16 +251,13 @@ impl RngCore for SHR3 {
         shr3 ^= shr3 << 5;
         self.shr3 = shr3;
 
-        shr3
+        Ok(shr3)
     }
-    fn next_u64(&mut self) -> u64 {
-        impls::next_u64_via_u32(self)
+    fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
+        utils::next_u64_via_u32(self)
     }
-    fn fill_bytes(&mut self, dest: &mut [u8]) {
-        impls::fill_bytes_via_next(self, dest)
-    }
-    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Error> {
-        Ok(self.fill_bytes(dest))
+    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Self::Error> {
+        utils::fill_bytes_via_next_word(dest, || self.try_next_u32())
     }
 }
 impl RngJumpAhead for SHR3 {
@@ -291,7 +289,7 @@ impl RngJumpAhead for SHR3 {
 /// This gets much better test results than MWC1 in L'Ecuyer's TestU01 test suite, so it should
 /// probably be preferred.
 ///
-///     use rand_core::RngCore;
+///     use rand_core::Rng;
 ///     use simplerandom::RngJumpAhead;
 ///     let mut s = simplerandom::MWC2::new(1, 2);
 ///     let r = s.next_u32();
@@ -358,22 +356,21 @@ impl MWC2 {
         self.lower.wrapping_add(self.upper << 16).wrapping_add(self.upper >> 16)
     }
 }
-impl RngCore for MWC2 {
-    fn next_u32(&mut self) -> u32 {
+impl TryRng for MWC2 {
+    type Error = Infallible;
+
+    fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
         self.sanitise();
         self.upper = mwc_next(self.upper, MWC2::UPPER_M);
         self.lower = mwc_next(self.lower, MWC2::LOWER_M);
 
-        self.current()
+        Ok(self.current())
     }
-    fn next_u64(&mut self) -> u64 {
-        impls::next_u64_via_u32(self)
+    fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
+        utils::next_u64_via_u32(self)
     }
-    fn fill_bytes(&mut self, dest: &mut [u8]) {
-        impls::fill_bytes_via_next(self, dest)
-    }
-    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Error> {
-        Ok(self.fill_bytes(dest))
+    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Self::Error> {
+        utils::fill_bytes_via_next_word(dest, || self.try_next_u32())
     }
 }
 impl RngJumpAhead for MWC2 {
@@ -410,7 +407,7 @@ impl RngJumpAhead for MWC2 {
 /// tests. The modified MWC2 generator passes many more tests in TestU01, and should probably be
 /// preferred, unless backwards compatibility is required.
 ///
-///     use rand_core::RngCore;
+///     use rand_core::Rng;
 ///     use simplerandom::RngJumpAhead;
 ///     let mut s = simplerandom::MWC1::new(1, 2);
 ///     let r = s.next_u32();
@@ -439,19 +436,18 @@ impl MWC1 {
         self.mwc.lower.wrapping_add(self.mwc.upper << 16)
     }
 }
-impl RngCore for MWC1 {
-    fn next_u32(&mut self) -> u32 {
+impl TryRng for MWC1 {
+    type Error = Infallible;
+
+    fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
         self.mwc.next_u32();
-        self.current()
+        Ok(self.current())
     }
-    fn next_u64(&mut self) -> u64 {
-        impls::next_u64_via_u32(self)
+    fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
+        utils::next_u64_via_u32(self)
     }
-    fn fill_bytes(&mut self, dest: &mut [u8]) {
-        impls::fill_bytes_via_next(self, dest)
-    }
-    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Error> {
-        Ok(self.fill_bytes(dest))
+    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Self::Error> {
+        utils::fill_bytes_via_next_word(dest, || self.try_next_u32())
     }
 }
 impl RngJumpAhead for MWC1 {
@@ -474,7 +470,7 @@ impl RngJumpAhead for MWC1 {
 /// notes on SHR3). Since we are not keeping compatibility with the 1999 KISS generator for that
 /// reason, we take the opportunity to slightly update the MWC and Cong generators too.
 ///
-///     use rand_core::RngCore;
+///     use rand_core::Rng;
 ///     use simplerandom::RngJumpAhead;
 ///     let mut s = simplerandom::KISS::new(1, 2, 3, 4);
 ///     let r = s.next_u32();
@@ -507,22 +503,21 @@ impl KISS {
         (self.mwc.current() ^ self.cong.cong).wrapping_add(self.shr3.shr3)
     }
 }
-impl RngCore for KISS {
-    fn next_u32(&mut self) -> u32 {
+impl TryRng for KISS {
+    type Error = Infallible;
+
+    fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
         self.mwc.next_u32();
         self.cong.next_u32();
         self.shr3.next_u32();
 
-        self.current()
+        Ok(self.current())
     }
-    fn next_u64(&mut self) -> u64 {
-        impls::next_u64_via_u32(self)
+    fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
+        utils::next_u64_via_u32(self)
     }
-    fn fill_bytes(&mut self, dest: &mut [u8]) {
-        impls::fill_bytes_via_next(self, dest)
-    }
-    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Error> {
-        Ok(self.fill_bytes(dest))
+    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Self::Error> {
+        utils::fill_bytes_via_next_word(dest, || self.try_next_u32())
     }
 }
 impl RngJumpAhead for KISS {
@@ -545,7 +540,7 @@ impl RngJumpAhead for KISS {
 /// This uses a single MWC generator with a 64-bit calculation to generate a 32-bit value. The
 /// seeds should still be 32-bit values.
 ///
-///     use rand_core::RngCore;
+///     use rand_core::Rng;
 ///     use simplerandom::RngJumpAhead;
 ///     let mut s = simplerandom::MWC64::new(1, 2);
 ///     let r = s.next_u32();
@@ -584,22 +579,21 @@ impl MWC64 {
         self.mwc as u32
     }
 }
-impl RngCore for MWC64 {
-    fn next_u32(&mut self) -> u32 {
+impl TryRng for MWC64 {
+    type Error = Infallible;
+
+    fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
         self.sanitise();
 
         self.next_mwc();
 
-        self.current()
+        Ok(self.current())
     }
-    fn next_u64(&mut self) -> u64 {
-        impls::next_u64_via_u32(self)
+    fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
+        utils::next_u64_via_u32(self)
     }
-    fn fill_bytes(&mut self, dest: &mut [u8]) {
-        impls::fill_bytes_via_next(self, dest)
-    }
-    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Error> {
-        Ok(self.fill_bytes(dest))
+    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Self::Error> {
+        utils::fill_bytes_via_next_word(dest, || self.try_next_u32())
     }
 }
 impl RngJumpAhead for MWC64 {
@@ -623,7 +617,7 @@ impl RngJumpAhead for MWC64 {
 /// component uses a single 64-bit calculation, instead of two 32-bit calculations that are
 /// combined. The seeds should still be 32-bit values.
 ///
-///     use rand_core::RngCore;
+///     use rand_core::Rng;
 ///     use simplerandom::RngJumpAhead;
 ///     let mut s = simplerandom::KISS2::new(1, 2, 3, 4);
 ///     let r = s.next_u32();
@@ -656,22 +650,21 @@ impl KISS2 {
         self.mwc.current().wrapping_add(self.cong.cong).wrapping_add(self.shr3.shr3)
     }
 }
-impl RngCore for KISS2 {
-    fn next_u32(&mut self) -> u32 {
+impl TryRng for KISS2 {
+    type Error = Infallible;
+
+    fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
         self.mwc.next_u32();
         self.cong.next_u32();
         self.shr3.next_u32();
 
-        self.current()
+        Ok(self.current())
     }
-    fn next_u64(&mut self) -> u64 {
-        impls::next_u64_via_u32(self)
+    fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
+        utils::next_u64_via_u32(self)
     }
-    fn fill_bytes(&mut self, dest: &mut [u8]) {
-        impls::fill_bytes_via_next(self, dest)
-    }
-    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Error> {
-        Ok(self.fill_bytes(dest))
+    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Self::Error> {
+        utils::fill_bytes_via_next_word(dest, || self.try_next_u32())
     }
 }
 impl RngJumpAhead for KISS2 {
@@ -718,7 +711,7 @@ fn lfsr_next_z(z: u32, a: u8, b: u8, c: u8, min_value: u32) -> u32 {
 /// P. L'Ecuyer
 /// Mathematics of Computation, 68, 225 (1999), 261–269.
 ///
-///     use rand_core::RngCore;
+///     use rand_core::Rng;
 ///     use simplerandom::RngJumpAhead;
 ///     let mut s = simplerandom::LFSR88::new(1, 2, 3);
 ///     let r = s.next_u32();
@@ -776,8 +769,10 @@ impl LFSR88 {
         self.z1 ^ self.z2 ^ self.z3
     }
 }
-impl RngCore for LFSR88 {
-    fn next_u32(&mut self) -> u32 {
+impl TryRng for LFSR88 {
+    type Error = Infallible;
+
+    fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
         self.sanitise_z1();
         self.next_z1();
         self.sanitise_z2();
@@ -785,16 +780,13 @@ impl RngCore for LFSR88 {
         self.sanitise_z3();
         self.next_z3();
 
-        self.current()
+        Ok(self.current())
     }
-    fn next_u64(&mut self) -> u64 {
-        impls::next_u64_via_u32(self)
+    fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
+        utils::next_u64_via_u32(self)
     }
-    fn fill_bytes(&mut self, dest: &mut [u8]) {
-        impls::fill_bytes_via_next(self, dest)
-    }
-    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Error> {
-        Ok(self.fill_bytes(dest))
+    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Self::Error> {
+        utils::fill_bytes_via_next_word(dest, || self.try_next_u32())
     }
 }
 impl RngJumpAhead for LFSR88 {
@@ -853,7 +845,7 @@ impl RngJumpAhead for LFSR88 {
 /// P. L'Ecuyer
 /// Mathematics of Computation, 68, 225 (1999), 261–269.
 ///
-///     use rand_core::RngCore;
+///     use rand_core::Rng;
 ///     use simplerandom::RngJumpAhead;
 ///     let mut s = simplerandom::LFSR113::new(1, 2, 3, 4);
 ///     let r = s.next_u32();
@@ -921,8 +913,10 @@ impl LFSR113 {
         self.z1 ^ self.z2 ^ self.z3 ^ self.z4
     }
 }
-impl RngCore for LFSR113 {
-    fn next_u32(&mut self) -> u32 {
+impl TryRng for LFSR113 {
+    type Error = Infallible;
+
+    fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
         self.sanitise_z1();
         self.next_z1();
         self.sanitise_z2();
@@ -932,16 +926,13 @@ impl RngCore for LFSR113 {
         self.sanitise_z4();
         self.next_z4();
 
-        self.current()
+        Ok(self.current())
     }
-    fn next_u64(&mut self) -> u64 {
-        impls::next_u64_via_u32(self)
+    fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
+        utils::next_u64_via_u32(self)
     }
-    fn fill_bytes(&mut self, dest: &mut [u8]) {
-        impls::fill_bytes_via_next(self, dest)
-    }
-    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Error> {
-        Ok(self.fill_bytes(dest))
+    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Self::Error> {
+        utils::fill_bytes_via_next_word(dest, || self.try_next_u32())
     }
 }
 impl RngJumpAhead for LFSR113 {
